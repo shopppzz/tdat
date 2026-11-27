@@ -118,7 +118,7 @@
     <div class="modal-card">
       <div style="color:#f87171; font-size:17px; font-weight:800;">🚫 Thông báo nạp số dư</div>
       <div style="color:#fecaca; font-size:13.5px; line-height:1.5; margin:10px 0;">
-        Vui lòng liên hệ Admin <b style="color:#38bdf8;">TDAT KEY</b> để nạp số dư vào hệ thống này.
+        Vui lòng liên hệ tài khoản <b style="color:#38bdf8;">tdatt</b> (Admin TDAT KEY) để nạp số dư vào hệ thống này.
       </div>
       <button class="dark" style="margin:0;" onclick="closeNapModal()">Đóng</button>
     </div>
@@ -136,11 +136,12 @@
       </div>
       <div id="passFeedback" class="err"></div>
     </div>
-  </div><div id="globalErrBox" class="err"></div>
+  </div>
+  <div id="globalErrBox" class="err"></div>
 
   <div id="authBox" class="card">
     <h2>⚡ TDAT KEY - Đăng nhập / Đăng ký</h2>
-    <input id="emailInput" type="text" placeholder="Nhập tên tài khoản (đặt tên gì cũng được)..." />
+    <input id="emailInput" type="text" placeholder="Nhập tên tài khoản (VD: tdatt hoặc khach1)..." />
     <input id="passInput" type="password" placeholder="Nhập mật khẩu (ít nhất 6 ký tự)..." />
     <div style="display:flex; gap:8px;">
       <button onclick="loginUser()">Đăng nhập</button>
@@ -196,7 +197,6 @@
       <button id="tabBtn_top" class="tab-btn" onclick="switchTab('top')">🏆 Bảng Xếp Hạng Đua Top</button>
       <button id="tabBtn_admin" class="tab-btn" style="display:none;" onclick="switchTab('admin')">Quản lý Admin</button>
     </div>
-
     <div id="tabPanel_buy">
       <div class="card">
         <h2>⚡ Mua Mã Key Tự Động</h2>
@@ -266,10 +266,9 @@
         <div id="leaderboardList">Đang tải bảng xếp hạng...</div>
       </div>
     </div>
-
     <div id="tabPanel_admin" style="display:none;">
       <div class="card">
-        <h2>Quản lý Admin TDAT KEY (Kho Độc Lập)</h2>
+        <h2>Quản lý Admin TDAT KEY (Tài khoản gốc: tdatt)</h2>
         <p style="font-size:12.5px; color:#94a3b8; margin-top:0;">Key chưa bán tự động xóa sau 30 ngày kể từ lúc nhập kho.</p>
 
         <div id="adminRoleSection" class="item" style="border-color:#a855f7;">
@@ -367,7 +366,8 @@
       </div>
     </div>
   </div>
-</div><script>
+</div>
+<script>
   const LAG_SNOOZE_KEY = "tdat_lag_notice_until_2h";
   const TWO_HOURS_MS = 2 * 60 * 60 * 1000;
   let latestModalKeyText = "";
@@ -445,7 +445,6 @@
 
   initLagNotice();
 </script>
-
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
   import {
@@ -457,7 +456,6 @@
     collection, getDocs, query, where, serverTimestamp, runTransaction
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  // Đổi sang firebaseConfig của Firebase Project mới nếu bạn muốn tách cả tài khoản Auth 100%
   const firebaseConfig = {
     apiKey: "AIzaSyCV7PLpwTZYeCyq_MAUwLqeCiMEH5ccTKo",
     authDomain: "hhhh-24c81.firebaseapp.com",
@@ -468,9 +466,10 @@
     measurementId: "G-LXG0VTEC5X"
   };
 
-  // Tài khoản tdat là Admin gốc của hệ thống TDAT KEY
-  const ROOT_ADMIN_EMAIL = "tdat@tdat.key";
+  // Tài khoản admin gốc là tdatt (nhập "tdatt" hoặc "tdatt@tdat.key")
+  const ROOT_ADMIN_USERNAME = "tdatt";
   const INTERNAL_DOMAIN = "tdat.key";
+  const ROOT_ADMIN_EMAIL = ROOT_ADMIN_USERNAME + "@" + INTERNAL_DOMAIN;
   const BULK_PRODUCT_ID = "td_bulk_400";
   const BULK_MIN_QTY = 20;
   const BULK_UNIT_PRICE = 400;
@@ -479,7 +478,6 @@
   const KEY_TTL_DAYS = 30;
   const KEY_TTL_MS = KEY_TTL_DAYS * 24 * 60 * 60 * 1000;
 
-  // Collection tách riêng biệt hoàn toàn (td_*)
   const COL_USERS = "td_users";
   const COL_PRODUCTS = "td_products";
   const COL_KEYS = "td_keys";
@@ -502,7 +500,11 @@
   let adminKeysCache = { pkg: [], bulk: [], ctv: [] };
   let stockCounts = { pkg: {}, bulk: 0, ctv: 0 };
 
-  function isRootAdmin() { return Boolean(currentUser && currentUser.email === ROOT_ADMIN_EMAIL); }
+  function isRootAdmin() {
+    if (!currentUser) return false;
+    const uname = getCleanUsername(currentDisplayName, currentUser.email).toLowerCase();
+    return currentUser.email === ROOT_ADMIN_EMAIL || uname === ROOT_ADMIN_USERNAME;
+  }
   function isAdmin() { return Boolean(currentUser && (isRootAdmin() || currentIsAdmin)); }
   function canBuyCtv() { return Boolean(isAdmin() || currentIsCtv); }
 
@@ -533,7 +535,7 @@
   window.canOpenAdminTab = function () {
     if (!currentUser) {
       switchTab("buy");
-      return requireLoginAction("globalErrBox", "Vui lòng đăng nhập tài khoản Admin để mở tab quản lý.");
+      return requireLoginAction("globalErrBox", "Vui lòng đăng nhập tài khoản Admin (tdatt) để mở tab quản lý.");
     }
     if (!isAdmin()) { switchTab("buy"); return false; }
     return true;
@@ -614,7 +616,7 @@
 
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      const isRoot = (email === ROOT_ADMIN_EMAIL);
+      const isRoot = (email === ROOT_ADMIN_EMAIL || username.toLowerCase() === ROOT_ADMIN_USERNAME);
       await setDoc(doc(db, COL_USERS, cred.user.uid), {
         uid: cred.user.uid,
         username: username,
@@ -670,27 +672,28 @@
   async function loadUserProfile(user) {
     const userRef = doc(db, COL_USERS, user.uid);
     const snap = await getDoc(userRef);
-    const isRoot = (user.email === ROOT_ADMIN_EMAIL);
+    const unameFallback = getCleanUsername("", user.email);
+    const isRoot = (user.email === ROOT_ADMIN_EMAIL || unameFallback.toLowerCase() === ROOT_ADMIN_USERNAME);
 
     if (!snap.exists()) {
-      const username = getCleanUsername("", user.email);
       await setDoc(userRef, {
-        uid: user.uid, username: username, email: user.email,
+        uid: user.uid, username: unameFallback, email: user.email,
         balance: 0, totalDeposited: 0, isAdmin: isRoot, isCtv: false, createdAt: serverTimestamp()
       });
-      currentDisplayName = username;
+      currentDisplayName = unameFallback;
       currentIsAdmin = isRoot;
       currentIsCtv = false;
       currentBalance = 0;
       currentTotalDeposited = 0;
     } else {
       const data = snap.data();
-      currentDisplayName = data.username || getCleanUsername("", user.email);
-      currentIsAdmin = Boolean(data.isAdmin || isRoot);
+      currentDisplayName = data.username || unameFallback;
+      const rootByName = isRoot || String(currentDisplayName).toLowerCase() === ROOT_ADMIN_USERNAME;
+      currentIsAdmin = Boolean(data.isAdmin || rootByName);
       currentIsCtv = Boolean(data.isCtv);
       currentBalance = Number(data.balance || 0);
       currentTotalDeposited = Number(data.totalDeposited || 0);
-      if (isRoot && !data.isAdmin) await updateDoc(userRef, { isAdmin: true });
+      if (rootByName && !data.isAdmin) await updateDoc(userRef, { isAdmin: true });
     }
 
     document.getElementById("authBox").style.display = "none";
@@ -700,7 +703,7 @@
 
     const roleBadge = document.getElementById("profileRoleBadge");
     if (isAdmin()) {
-      roleBadge.textContent = isRootAdmin() ? "Admin Gốc" : "Admin";
+      roleBadge.textContent = isRootAdmin() ? "Admin Gốc (tdatt)" : "Admin";
       document.getElementById("tabBtn_admin").style.display = "inline-block";
     } else {
       roleBadge.textContent = "Thành viên";
@@ -730,7 +733,6 @@
     document.getElementById("balanceHistoryList").innerHTML = "Vui lòng đăng nhập để xem lịch sử biến động số dư.";
     switchTab("buy");
   }
-
   async function loadProductsAndStocks() {
     const prodSnap = await getDocs(collection(db, COL_PRODUCTS));
     productsCache = [];
@@ -873,7 +875,6 @@
     if (qty < 1) return showErr("Vui lòng nhập số lượng hợp lệ.", "ctvBuyFeedback");
     await executePurchase({ productId: CTV_PRODUCT_ID, productName: "Key CTV (330đ)", unitPrice: CTV_UNIT_PRICE, qty: qty, feedbackId: "ctvBuyFeedback" });
   };
-
   async function loadUserOrdersAndStats() {
     const ordSnap = await getDocs(collection(db, COL_ORDERS));
     const myOrders = [];
@@ -947,7 +948,8 @@
     const admins = [], ctvs = [];
     snap.forEach(function (d) {
       const u = d.data();
-      if (u.isAdmin || u.email === ROOT_ADMIN_EMAIL) admins.push(u.username || u.email);
+      const isRootRow = (u.email === ROOT_ADMIN_EMAIL || String(u.username || "").toLowerCase() === ROOT_ADMIN_USERNAME);
+      if (u.isAdmin || isRootRow) admins.push((u.username || u.email) + (isRootRow ? " (Gốc)" : ""));
       if (u.isCtv) ctvs.push(u.username || u.email);
     });
     document.getElementById("adminListBox").innerHTML = admins.length ? admins.map(n => `<span class="ctv-chip">👑 ${escapeHtml(n)}</span>`).join("") : "Chưa có Admin nào.";
@@ -958,7 +960,8 @@
     if (!isAdmin()) return; clearInlineFeedbacks();
     const userObj = await findUserDocByIdentifier(document.getElementById("adminRoleTargetInput").value);
     if (!userObj) return showErr("Không tìm thấy người dùng này.", "adminRoleFeedback");
-    if (!grant && userObj.data.email === ROOT_ADMIN_EMAIL) return showErr("Không thể xóa quyền của Admin gốc!", "adminRoleFeedback");
+    const isRootTarget = (userObj.data.email === ROOT_ADMIN_EMAIL || String(userObj.data.username || "").toLowerCase() === ROOT_ADMIN_USERNAME);
+    if (!grant && isRootTarget) return showErr("Không thể xóa quyền của Admin gốc tdatt!", "adminRoleFeedback");
     await updateDoc(userObj.ref, { isAdmin: grant });
     showMsg((grant ? "Đã cấp" : "Đã gỡ") + " quyền Admin cho " + (userObj.data.username || userObj.data.email), "adminRoleFeedback");
     await loadAdminUsersLists();
@@ -980,7 +983,7 @@
     const userObj = await findUserDocByIdentifier(document.getElementById("targetUserInput").value);
     if (!userObj) return showErr("Không tìm thấy người dùng.", "adminBalFeedback");
     await updateDoc(userObj.ref, { balance: Number(userObj.data.balance || 0) + amount, totalDeposited: Number(userObj.data.totalDeposited || 0) + amount });
-    await addDoc(collection(db, COL_BALANCE_LOGS), { uid: userObj.id, amount: amount, reason: "Admin cộng số dư", createdAt: serverTimestamp() });
+    await addDoc(collection(db, COL_BALANCE_LOGS), { uid: userObj.id, amount: amount, reason: "Admin tdatt cộng số dư", createdAt: serverTimestamp() });
     showMsg("Đã cộng " + formatMoney(amount) + " cho " + (userObj.data.username || userObj.data.email), "adminBalFeedback");
     await refreshAllData();
   };
@@ -990,7 +993,7 @@
     const userObj = await findUserDocByIdentifier(document.getElementById("targetUserInput").value);
     if (!userObj) return showErr("Không tìm thấy người dùng.", "adminBalFeedback");
     await updateDoc(userObj.ref, { balance: 0 });
-    await addDoc(collection(db, COL_BALANCE_LOGS), { uid: userObj.id, amount: -Number(userObj.data.balance || 0), reason: "Admin đặt lại số dư về 0đ", createdAt: serverTimestamp() });
+    await addDoc(collection(db, COL_BALANCE_LOGS), { uid: userObj.id, amount: -Number(userObj.data.balance || 0), reason: "Admin tdatt đặt lại số dư về 0đ", createdAt: serverTimestamp() });
     showMsg("Đã đặt số dư của " + (userObj.data.username || userObj.data.email) + " về 0đ.", "adminBalFeedback");
     await refreshAllData();
   };
@@ -999,7 +1002,8 @@
     if (!isAdmin()) return; clearInlineFeedbacks();
     const userObj = await findUserDocByIdentifier(document.getElementById("targetUserInput").value);
     if (!userObj) return showErr("Không tìm thấy người dùng.", "adminBalFeedback");
-    if (userObj.data.email === ROOT_ADMIN_EMAIL) return showErr("Không thể xóa Admin gốc!", "adminBalFeedback");
+    const isRootTarget = (userObj.data.email === ROOT_ADMIN_EMAIL || String(userObj.data.username || "").toLowerCase() === ROOT_ADMIN_USERNAME);
+    if (isRootTarget) return showErr("Không thể xóa Admin gốc tdatt!", "adminBalFeedback");
     if (!confirm("Xóa dữ liệu người dùng " + (userObj.data.username || userObj.data.email) + "?")) return;
     await deleteDoc(userObj.ref);
     showMsg("Đã xóa hồ sơ người dùng khỏi hệ thống.", "adminBalFeedback");
