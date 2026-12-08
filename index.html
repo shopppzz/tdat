@@ -1,1 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>tdat - Hệ Thống Key Tự Động</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { margin: 0; background: #090b10; color: #f8fafc; padding: 12px; }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .card { background: #131722; border: 1px solid #22283a; border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    h1, h2, h3 { margin: 0 0 10px; font-size: 16px; color: #f8fafc; }
+    input, textarea, select, button { width: 100%; padding: 10px 12px; margin: 6px 0; border-radius: 10px; border: 1px solid #2a3146; font-size: 14px; }
+    input, textarea, select { background: #0c0f17; color: #fff; }
+    button { background: #2563eb; color: #fff; font-weight: 700; border: none; cursor: pointer; }
+    button:hover { opacity: 0.92; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    button.green { background: #16a34a; }
+    button.pink { background: #e11d48; }
+    button.red { background: #dc2626; }
+    button.amber { background: #d97706; }
+    button.purple { background: #7c3aed; }
+    button.dark { background: #1e2433; border: 1px solid #2e364d; color: #e2e8f0; }
 
+    .profile-top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .avatar-circle { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #38bdf8); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: #fff; flex-shrink: 0; }
+    .profile-name { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .role-badge { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .ctv-badge { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .profile-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .header-btns { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .header-btns::-webkit-scrollbar { display: none; }
+    .header-btns button { width: auto; flex: 1; white-space: nowrap; margin: 0; padding: 8px 10px; font-size: 12.5px; border-radius: 9px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+    .stat-box { background: #131722; border: 1px solid #22283a; border-radius: 12px; padding: 12px; position: relative; min-width: 0; }
+    .stat-label { font-size: 11px; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .stat-val { font-size: 18px; font-weight: 800; margin-top: 6px; overflow-wrap: anywhere; }
+    .c-green { color: #22c55e; }
+    .c-yellow { color: #facc15; }
+    .c-pink { color: #fb7185; }
+    .c-blue { color: #38bdf8; }
+    .mini-nap-btn { position: absolute; right: 10px; bottom: 10px; width: auto; margin: 0; padding: 5px 9px; font-size: 11px; border-radius: 8px; background: #1e293b; border: 1px solid #334155; color: #e2e8f0; }
+
+    .tabs-bar { display: flex; gap: 16px; overflow-x: auto; border-bottom: 1px solid #22283a; padding-bottom: 8px; margin-bottom: 12px; scrollbar-width: none; }
+    .tabs-bar::-webkit-scrollbar { display: none; }
+    .tab-btn { background: none; border: none; color: #94a3b8; font-size: 13.5px; font-weight: 700; padding: 6px 2px; margin: 0; width: auto; white-space: nowrap; border-radius: 0; border-bottom: 2px solid transparent; }
+    .tab-btn.active { color: #38bdf8; border-bottom-color: #38bdf8; }
+
+    .pkg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 380px) { .pkg-grid { grid-template-columns: repeat(2, 1fr); } }
+    .pkg-tile { background: #191e2c; border: 1.5px solid #2a3146; border-radius: 12px; padding: 10px 6px; text-align: center; cursor: pointer; transition: 0.15s; }
+    .pkg-tile.selected { background: rgba(56, 189, 248, 0.16); border-color: #38bdf8; }
+    .pkg-tile-name { font-size: 13px; font-weight: 700; color: #f8fafc; line-height: 1.3; }
+    .pkg-tile-price { font-size: 13px; font-weight: 800; color: #38bdf8; margin-top: 4px; }
+    .pkg-tile-stock { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+
+    .qty-row { display: flex; align-items: center; gap: 8px; }
+    .qty-row button { width: 42px; height: 40px; margin: 0; padding: 0; font-size: 18px; flex-shrink: 0; }
+    .qty-row input { text-align: center; font-weight: 800; font-size: 15px; height: 40px; margin: 0; }
+
+    .msg { padding: 10px; border-radius: 10px; background: #14532d; color: #dcfce7; margin-top: 8px; display: none; font-size: 13px; }
+    .err { padding: 10px; border-radius: 10px; background: #7f1d1d; color: #fee2e2; margin-top: 8px; display: none; font-size: 13px; }
+    .item { background: #0c0f17; border: 1px solid #22283a; border-radius: 10px; padding: 12px; margin-top: 8px; }
+    .key-box { background: #06080d; border: 1px dashed #22c55e; padding: 10px; border-radius: 8px; color: #4ade80; font-weight: 700; word-break: break-all; margin-top: 8px; font-family: monospace; white-space: pre-line; line-height: 1.55; font-size: 13px; }
+    .key-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #131722; border: 1px solid #22283a; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+    .key-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .key-check { width: auto; margin: 0; }
+    .key-code { font-family: monospace; color: #4ade80; word-break: break-all; font-size: 13px; }
+    .key-age { font-size: 11px; color: #94a3b8; }
+    .toolbar { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+    .toolbar button { width: auto; margin: 0; padding: 7px 10px; font-size: 12px; }
+
+    .sys-notice { background: #451a03; border: 1px solid #f59e0b; color: #fef3c7; border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+    .sys-notice-link { display: inline-block; margin-top: 6px; color: #38bdf8; font-weight: 700; font-size: 13px; text-decoration: underline; word-break: break-all; }
+    .sys-notice-actions { display: flex; gap: 8px; margin-top: 8px; }
+    .sys-notice-actions button { margin: 0; padding: 7px 10px; font-size: 12px; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 9999; }
+    .modal-card { width: 100%; max-width: 460px; background: #131722; border: 1px solid #38bdf8; border-radius: 14px; padding: 16px; }
+    .modal-key-box { background: #06080d; border: 1px dashed #4ade80; border-radius: 10px; padding: 12px; color: #4ade80; font-family: monospace; font-size: 13.5px; font-weight: 700; word-break: break-all; white-space: pre-line; line-height: 1.55; max-height: 230px; overflow-y: auto; margin: 10px 0; }
+    .rank-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid #22283a; font-size: 13.5px; }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-buyer { font-weight: 700; color: #f8fafc; word-break: break-all; }
+    .toast-box { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #14532d; color: #dcfce7; border: 1px solid #22c55e; padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700; z-index: 10000; display: none; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div id="toastBox" class="toast-box"></div>
+
+  <div id="sysNoticeBox" class="sys-notice" style="display:none;">
+    <div style="font-weight:700; color:#fbbf24; font-size:14px;">⚠️ Thông báo hệ thống tdat</div>
+    <div style="font-size:13px; margin-top:3px;">Kho key độc lập của hệ thống tdat, kiểm tra tồn kho trước khi đặt mua.</div>
+    <div>
+      <a class="sys-notice-link" href="https://zalo.me" target="_blank" rel="noopener noreferrer">
+        🎁 Kênh hỗ trợ & thông báo tdat: bấm vào đây
+      </a>
+    </div>
+    <div class="sys-notice-actions">
+      <button class="dark" onclick="closeSysNotice()">Đóng</button>
+      <button onclick="snoozeSysNotice2h()">Đóng 2h</button>
+    </div>
+  </div>
+
+  <div id="keyModalBackdrop" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="color:#4ade80; font-size:17px; font-weight:800;">🎉 Mua Key Thành Công!</div>
+      <div id="keyModalMeta" style="color:#94a3b8; font-size:12.5px; margin-top:4px;"></div>
+      <div id="keyModalCode" class="modal-key-box"></div>
+      <div style="display:flex; gap:8px;">
+        <button class="green" style="margin:0;" onclick="copyModalKey()">📋 Copy Key</button>
+        <button class="dark" style="margin:0;" onclick="closeKeyModal()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="napModalBackdrop" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="color:#f87171; font-size:17px; font-weight:800;">🚫 Thông báo nạp số dư</div>
+      <div style="color:#fecaca; font-size:13.5px; line-height:1.5; margin:10px 0;">
+        Vui lòng liên hệ tài khoản <b style="color:#38bdf8;">tdat</b> (Chủ hệ thống tdat) để nạp số dư vào hệ thống này.
+      </div>
+      <button class="dark" style="margin:0;" onclick="closeNapModal()">Đóng</button>
+    </div>
+  </div>
+
+  <div id="passModalBackdrop" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="color:#38bdf8; font-size:17px; font-weight:800;">🔒 Đổi Mật Khẩu</div>
+      <div style="font-size:12px; color:#94a3b8; margin-top:4px;">Nhập mật khẩu cũ để xác nhận trước khi đổi mật khẩu mới:</div>
+      <input id="oldPassInput" type="password" placeholder="Nhập mật khẩu cũ..." />
+      <input id="newPassInput" type="password" placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..." />
+      <div style="display:flex; gap:8px; margin-top:6px;">
+        <button class="green" style="margin:0;" onclick="changeUserPassword()">Xác nhận đổi mật khẩu</button>
+        <button class="dark" style="margin:0;" onclick="closePassModal()">Hủy</button>
+      </div>
+      <div id="passFeedback" class="err"></div>
+    </div>
+  </div>
+
+  <div id="globalErrBox" class="err"></div>
